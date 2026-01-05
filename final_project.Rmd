@@ -1,0 +1,237 @@
+---
+title: "Primary Care Giver Education and Its Effect on Post-Secondary Plans"
+author: "Mackenzie Pelson"
+date: "2025 December 5"
+output: 
+  pdf_document: default
+---
+
+### Introduction
+
+Family background can influence a child's beliefs and aspirations about edcuation. Understanding how a primary caregiver's education level and a child's attitudes towards college can provide valuable insight into patterns in educational opportunity. For example, education is closely related to socioeconomic status, which may affect the child's access to resources and support that could make college more attainable. These factors can shape the child's perceptions of pursuing further education and the importance of education.
+
+In this paper, we will analyze the question: Does the primary caregiver's educational attainment affect the focal child's attitudes and perceptions about their own likelihood of graduating from college? Examining these factors in adolescence may reveal life opportunities and factors later in life. 
+
+
+
+```{r}
+library(ggplot2)
+library(knitr)
+library(glue)
+
+ff_data <- readRDS("final_data.rds")
+
+# cleaning data; removing missing values 
+to_keep <- !is.na(ff_data$c.hw_weekday.15) &
+!is.na(ff_data$pcg.hhinc.15) &
+!is.na(ff_data$c.hs_import.15) &
+!is.na(ff_data$pcg.edu.15) & 
+!is.na(ff_data$c.college_likely.15) &
+!is.na(ff_data$c.college_import.15)
+ff_data <- ff_data[to_keep, ]
+
+
+# transform variable pcg.edu.15 into a binary variable
+# 1 for families where the pcg is a college graduate at age 15
+# and 0 otherwise
+ff_data$pcg_college_grad_binary <- ifelse(
+  ff_data$pcg.edu.15 == "College or graduate school" |
+  ff_data$pcg.edu.15 == "Some college, technical school",
+  "Post-Secondary",
+  "No Post-Secondary"
+)
+
+
+ff_data$col_likely_num <- ifelse(ff_data$c.college_likely.15 == "Very unlikely", 1,
+  ifelse(ff_data$c.college_likely.15 == "Not very likely", 2,
+  ifelse(ff_data$c.college_likely.15 == "Somewhat likely", 3,
+  ifelse(ff_data$c.college_likely.15 == "Very likely", 4, NA))))
+
+#print(colnames(ff_data))
+#print(ff_data$col_likely_num)
+#print(table(ff_data$c.college_likely.15))
+#print(ff_data$pcg_college_grad_binary)
+
+```
+
+
+
+
+### Variables
+
+  We will use the variables, c.hs_import.15, c.college_import.15, c.college_likely.15, c.hw_weekly.15, pcg.edu.15, and pcg.hhinc.15 from the Future of Families and Child Wellbeing Study dataset. The study spanned from 1998 to 2024 which follows a focal child from birth to young adults of varying backgrounds. 
+
+The variable c.college_likely.15 measures self-preceived likelihood of graduating college, with the responses categorized as “Very unlikely”, “Not very likely”, “Somewhat likely”, “Very likely.” This ordinal variable is the dependent (outcome) variable. We transformed this variable into a new variable, col_likely_num, which contains a numeric scale of the c.college_likely.15. We have encoded the responses as the following: “Very unlikely” = 1, “Not very likely” = 2, “Somewhat likely” = 3, and “Very likely” = 4.
+
+The variable pcg.edu.15 is the independent (treatment) variable and measures the educational attainment of the primary care givers (PCG) education at age 15 for the focal child. This variable will be used to assess how caregiver’s education can shape the child's attitudes toward college. The qualitative variable records the following responses: “Less than high school”, “High school or equivalent”, “Some college, technical school”, “College or graduate school.” Additionally, we transformed pcg.edu.15 into a binary variable, pcg_college_grad_binary, which classified “College or graduate school” or “Some college, technical school” as “Post-Secondary” and all the other categories as “No Post-Secondary.”
+
+One observed confounding variable is pcg.hhinc.15, which measures the primary caregiver's household yearly income when the focal child was 15 using numeric answers beginning at 0. The variable is closely related to both the treatment and outcome variables. Household income can affect both the caregiver's educational opportunities and the child's attitudes toward the likelihood of graduating from college.
+
+Although PCG education typically occurs before income, it can still be a confounding variable because it reflects resources and opportunities that are now available to primary caregivers. Since pcg.edu.15 and pcg.hhinc.15 are measured at the same time, income can reveal how life circumstances relate to educational attainment rather than the highest level of educational attainment. Family income in adulthood can influence the opportunity to pursue higher education, such as attending school as a non-traditional student. In some cases, they either return to school to finish a degree, pursue higher education, or earn a professional credential. A caregiver's income can serve as a confounding variable rather than just an outcome of education.
+
+Income can impact the educational opportunities and socioeconomic position that the focal child has access to. The variable pcg.hhinc.15 can also influence the focal child's attitudes and perceptions toward their self-reported likelihood of graduating from college. Income can significantly affect the resources and opportunities a child has access to (such as college preparation or tutoring). College may not be feasible without student loans, grants, or student aid. A child could believe that college is very important, but rate their likelihood of graduating from college as low.
+
+A potential unobserved confounding variable could be the primary caregiver's physical or mental health, or the family's general health history. Severe health conditions can prevent the primary caregiver from pursuing higher education if they must take on caretaking responsibilities or face financial strain. Moreover, this can influence a child's perceptions of their likelihood of graduating from college if they have to take on additional responsibilities at home. Since family health is not measured in the dataset, it can serve as an unobserved confounding variable that influences both the caregiver's educational attainment and the child's perceived likelihood of finishing college.   
+
+
+
+### Visualization 1 - PCG Education Level and Self-Reported Likeliness<br>of Focal Child Graduating College
+
+	
+We can visualize the variables pcg.edu.15 and c.college_likely.15 using a bar plot to examine if there is a relationship between the two variables. 
+
+```{r}
+# reorder the observations
+ff_data$c.college_likely.15 <- factor(
+  ff_data$c.college_likely.15,
+  levels = c("Very unlikely",
+             "Not very likely",
+             "Somewhat likely",
+             "Very likely"))
+
+
+ggplot(ff_data, aes(x = c.college_likely.15, fill = pcg.edu.15)) +
+  geom_bar(position = "dodge") +
+  labs(x = "Likelihood of Graduating College", y = "Count",
+       fill = "PCG Education Level", title = "Figure 1: Child's Self-Reported Likelihood of Graduating College by PCG Education") +
+  theme_minimal() + 
+  coord_flip()
+
+```
+
+We see that a large proportion of children report that graduating from college is “very likely” among those whose primary caregivers completed some college or technical school. Additionally, the majority of responses from students answer that it is “very likely” and “somewhat likely” to graduate college appear across all levels of primary caregivers' education levels, from less than high school to college or graduate school. 
+
+
+```{r}
+
+k <- round(prop.table(table(ff_data$pcg.edu.15, ff_data$c.college_likely.15),
+                       margin=1), 4)
+            
+kable(k, ## create formatted table
+caption = "Table 1: Focal Child's Self-Reported Likelihood of Graduating College Based on PCG Education")
+
+
+```
+
+We can create a table of proportions to compare children's reported likelihood of graduating from college across the educational levels of their primary caregivers. Across all levels of education, most children reported that they were "very likely" or "somewhat likely" to graduate from college. Among children whose primary caregiver had completed college or graduate school, approximately 79.2% of children responded that graduating from college was “very likely.” In contrast, among children whose primary caregiver had less than a high school education, 55.1% reported that graduating from college was “very likely.” 
+
+Overall, the highest percentages of children who perceived that graduating from college was “very likely” occurred when their primary caregivers completed college and graduate school, or when they attended some college or a technical school. This pattern suggests that caregivers’ education level influences children’s college perceptions.
+
+
+
+### Linear Regression
+
+In the study, the null hypothesis is that there is no relationship between the primary caregiver’s education level and the child’s reported likelihood of graduating from college. The alternative hypothesis argues that there is a relationship between primary caregiver education and the child’s likelihood of graduating from college. 
+
+\[
+H_0: \beta_{\text{education}} = 0
+\]
+
+\[
+H_1: \beta_{\text{education}} \neq 0
+\]
+
+We can fit a linear regression model to evaluate whether we should fail to reject or reject the null hypothesis. In this model, c.college_likely.15 is the dependent and outcome variable. The independent variable, pcg.edu.15, and confounding variable, pcg.hhinc.15, are the predictor values. 
+
+```{r}
+options(scipen = 999)
+fit <- lm(col_likely_num ~ pcg.edu.15 + pcg.hhinc.15 + c.college_import.15 + 
+            c.hs_import.15, data=ff_data)
+summary(fit)
+
+```
+
+The regression model examines whether the primary caregiver’s education level predicts the child’s self-reported likelihood of graduating college, and controls for pcg.hhinc.15. The dependent variable is the child’s likelihood score, which is coded from 1 (“very unlikely”) to 4 (“very likely”). 
+
+The results show that the primary caregiver's education level is a statistically significant predictor of the child’s perceived likelihood of completing college. The predicted intercept is 3.70, which is very close to 4 (“very likely”). This indicates that children with college-educated caregivers self-reported the highest likelihood of graduating from college. 
+
+Next, we see that caregivers with some college or technical school have a predicted slope of -0.114, caregivers with a high school or equivalent education have a predicted slope of -0.1553, and caregivers with less than a high school education have a predicted slope of -0.215. This means that they have 0.114, 0.1553, and 0.215 points lower than children with caregivers who attended college, respectively. Additionally, we see that the predicted household income variable has a slight positive slope. Overall, using the predicted model, the most significant difference in a child’s self-reported likelihood of finishing college is between caregivers who have completed college or graduate school and those with less than a high school education.
+
+The model returns extremely small p-values for all primary caregiver education coefficients. Since the p-value is less than the significance level of 0.05, we can reject the null hypothesis and conclude that there is a relationship between the primary caregiver’s education level and the child's self-reported likelihood of graduating from college. 
+
+The regression model reveals important information about the relationship between pcg.edu.15 and c.college_likely.15. Although the model is statistically valid, it is not particularly strong, as the R-squared value is low. This suggests that other factors may contribute to a child’s perceived likelihood of completing college, even though caregiver education continues to shape the child's self-reported likelihood of graduating from college.
+
+
+### Visualization 2 – PCG Education and Child’s Importance of College<br> Post-Secondary or No Post-Secondary
+
+
+```{r}
+
+count_no_post <-(sum(ff_data$pcg_college_grad_binary == "No Post-Secondary"))
+count_post <- (sum(ff_data$pcg_college_grad_binary == "Post-Secondary"))
+glue('Count of No Post-Secondary: {count_no_post} 
+Count of Post-Secondary: {count_post}')
+
+```
+
+Before analyzing the relationship between PCG education and the child’s reported importance of college, it is helpful to examine the pcg_college_grad_binary variable in more detail. The variable classifies “Post-Secondary” caregivers as those who completed “College or graduate school" or "Some college or technical school," while “No Post-Secondary” includes the categories “Less than high school,” and “High school or equivalent.” This variable has 1,238 observations in the “No Post-Secondary” group and 2,094 observations in the “Post-Secondary” group.
+
+We can further examine how the primary caregiver’s education influences the child's views of college by using a binary variable for college graduation, pcg_college_grad_binary. This variable classifies caregivers who have completed college, graduate school, or some college/technical school as “Post-Secondary,” while those with a high school or equivalent education and less than high school education are classified as “No Post-Secondary.”
+
+
+```{r}
+#col_import
+ggplot(ff_data, aes(c.college_import.15)) +
+  geom_bar(aes(y = after_stat(count / sum(count))), fill='cadetblue') +
+  geom_text(
+    aes(
+      y = after_stat(count / sum(count)),
+      label = scales::percent(after_stat(count / sum(count)))
+    ),
+    stat = "count") +
+  facet_wrap(~ pcg_college_grad_binary) +
+  labs(
+    x = "Focal Child's Importance of College",
+    y = "Percent",
+    title = "Figure 2: College Importance if PCG Post-Secondary or No Post-Secondary"
+  ) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+ 
+```
+
+
+
+
+
+```{r}
+
+# post-secondary v no post-secondary
+k1 <- round(
+  prop.table(table(ff_data$pcg_college_grad_binary, ff_data$c.college_import.15),
+             margin = 1), 4)
+
+kable(k1,
+      caption = "Table 2: Child's Importance of College by PCG Post-Secondary Status")
+
+
+# education levels
+k2 <- round(
+  prop.table(table(ff_data$pcg.edu.15, ff_data$c.college_import.15),
+             margin = 1), 4)
+
+kable(k2,
+      caption = "Table 3: Child's Importance of College by PCG Education Level")
+
+```
+
+
+Figure 2 reveals that students view college as “very important,” regardless of whether their caregivers completed post-secondary education or not. The table of proportions displays similar findings. We see that the proportion of college importance is significantly higher in both groups: “No Post-Secondary” at 83.6% and “Post-Secondary” at 86.4%. We see that these values are very close, with the “Post-Secondary” group slightly higher. Since the difference between the groups is not substantial, the importance children place on college is not either. 
+
+These findings may suggest that a primary caregiver's education may influence a child’s perceived likelihood of graduating from college, but may not impact how important they view college. A child could view college as important while also believing they may not graduate.
+
+Table 3 supports the idea that importance is pretty even between caregivers’ education levels. However, we do see the most significant difference in how children view college as important between caregivers who have completed college or graduate school and those with less than a high school education: 88.2% and 83.1%, respectively.
+
+
+### Causal Limitations
+
+Although the paper reveals significant associations between the primary caregiver's education level and the perceived likelihood that the child will graduate from college, there are causal limitations that restrict the strength of this argument. One limitation of the outcome variable, c.college_likely.15, is that it records only the child's self-perceived likelihood of graduating from college, rather than whether they actually graduated. Perceptions may not accurately predict future outcomes due to other factors. The predictor value, pcg.edu.15, also has constraints, as it records only the primary caregiver's education level, even though multiple parental figures influence many children. Children could be influenced by another parental figure that was not measured (such as step-parent, grandparent, etc.).
+
+
+Another potential causal limitation is the timing and manner of measurement of the variables. The education variables used measure the child's age at 15 years. At this age, children are entering high school and may not be thinking about their plans after high school. There could be uncertainty about their plans after high school, such as whether they want to go to college or if they need to for the career they want to pursue. Additionally, since the information was collected when the child was 15, it does not indicate whether the caregiver actually encouraged them to pursue higher education. 
+
+
+### Conclusion
+
+Overall, the findings show a correlational relationship between the primary caregiver’s education level and the perceived likelihood that the child will graduate from college. We found that the linear regression model supported this idea through hypothesis testing, with the p-value indicating the relationship was statistically significant. The visualizations and table of proportions above repeatedly show that children with caregivers who went to college are more likely to graduate and view college as important than children whose caregivers did not finish high school. 
+
+

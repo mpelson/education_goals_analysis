@@ -1,0 +1,180 @@
+---
+title: "Final Project: Title"
+author: "Mackenzie Pelson"
+date: "2025 December 5"
+output: pdf_document
+---
+
+### Introduction
+
+
+
+```{r}
+library(ggplot2)
+library(knitr)
+ff_data <- readRDS("final_data.rds")
+
+# cleaning data; removing missing values 
+to_keep <- !is.na(ff_data$c.hw_weekday.15) &
+!is.na(ff_data$pcg.hhinc.15) &
+!is.na(ff_data$c.hs_import.15) &
+!is.na(ff_data$pcg.edu.15) & 
+!is.na(ff_data$c.college_likely.15) &
+!is.na(ff_data$c.college_import.15)
+ff_data <- ff_data[to_keep, ]
+
+
+# transform variable pcg.edu.15 into a binary variable
+# 1 for families where the pcg is a college graduate at age 15
+# and 0 otherwise
+ff_data$pcg_college_grad_binary <- ifelse(
+  ff_data$pcg.edu.15 == 'College or graduate school', 'Post-Secondary',
+  'No Post-Secondary')
+
+
+ff_data$col_likely_num <- ifelse(ff_data$c.college_likely.15 == "Very unlikely", 1,
+  ifelse(ff_data$c.college_likely.15 == "Not very likely", 2,
+  ifelse(ff_data$c.college_likely.15 == "Somewhat likely", 3,
+  ifelse(ff_data$c.college_likely.15 == "Very likely", 4, NA))))
+
+
+
+#print(ff_data$col_likely_num)
+#print(table(ff_data$c.college_likely.15))
+#print(ff_data$pcg_college_grad_binary)
+
+```
+
+
+
+
+### Variables
+
+
+
+
+### Visualization 1 - PCG Education Level and Self-Reported Likeliness of Focal Child Graduating College
+
+
+```{r}
+
+pcg_edu <- ggplot(data = ff_data, 
+       mapping = aes(x = pcg.edu.15)) +
+  geom_bar() + 
+  labs (x = "PCG Education Level", 
+        y = "Count", 
+        title = "PCG's Education Level at Age 15") +
+   #theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  coord_flip()
+pcg_edu
+
+
+
+#colnames(ff_data)
+
+```
+
+
+```{r}
+
+ggplot(ff_data, aes(x = c.college_likely.15, fill = pcg.edu.15)) +
+  geom_bar(position = "dodge") +
+  labs(x = "Child: Likelihood to Graduate College", y = "Count",
+       fill = "PCG college", title = "Responses by PCG Education") +
+  theme_minimal() + 
+  coord_flip()
+
+
+```
+
+
+
+### Visualization 2
+
+
+```{r}
+
+ggplot(ff_data, aes(c.college_import.15)) +
+  geom_bar(aes(y = after_stat(count / sum(count))), fill='cadetblue') +
+  geom_text(
+    aes(
+      y = after_stat(count / sum(count)),
+      label = scales::percent(after_stat(count / sum(count)))
+    ),
+    stat = "count") +
+  facet_wrap(~ pcg_college_grad_binary) +
+  labs(
+    x = "Focal Child's Importance of College",
+    y = "Percent",
+    title = "College Importance if PCG Post-Secondary or No Post-Secondary"
+  ) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+ 
+
+```
+
+```{r}
+
+print(sum(ff_data$pcg_college_grad_binary == "No Post-Secondary"))
+print(sum(ff_data$pcg_college_grad_binary == "Post-Secondary"))
+
+ 
+
+```
+
+
+```
+
+
+### Two-way Descriptive Statistic (Table of Proportions)
+
+
+
+```{r}
+
+k1 <- round(prop.table(table(ff_data$pcg.edu.15, ff_data$c.college_import.15),
+                       margin=2), 4)
+            
+kable(k1, ## create formatted table
+caption = "Focal Child's Ranked Importance of College Based on PCG Education")
+
+
+```
+
+```{r}
+
+k2 <- round(prop.table(table(ff_data$pcg.edu.15, ff_data$c.hs_import.15),
+                       margin=2), 4)
+            
+kable(k2, ## create formatted table
+caption = "Focal Child's Ranked Importance of High School
+Based on PCG Education")
+
+
+```
+
+
+### Regression
+
+```{r}
+options(scipen = 999)
+fit <- lm(col_likely_num ~ c.college_import.15 + pcg.edu.15 + pcg.hhinc.15, data=ff_data)
+summary(fit)
+
+```
+
+
+
+
+
+### Causal Limitations
+
+
+
+
+
+### Conclusion
+
+
+
+

@@ -1,0 +1,305 @@
+---
+title: "PSET 4"
+author: "Mackenzie Pelson"
+date: "2025-11-26"
+output: pdf_document
+---
+
+## Introduction (20 pts)
+
+This pset will cover probability theory, for loops, sampling distributions, and the central limit theorem.
+
+20 points for this pset will come from two places:
+
+- Please write your name at the top of this pset (in the header above) and change the name of the .rmd file to "first_last_pset4.rmd", replacing "first" with your first name and "last" with your last name.
+- Make sure you've reviewed the slides from Tuesday's (week 9) lecture. This pset will make sure you understand that content. 
+
+
+## Q1: Probability Theory (10 pts, 5 pts each)
+
+1. You role a 6-sided die. What is the probability that you roll a 2 or a 3?
+
+2. Imagine you have a binary random variable variable. In a set of 100 observations, there are 35 1s (and 65 0s). Because the variable is binary we can say this random variable follows a **bernoulli distribution.** What is the value of bernoulli parameter p for this random variable? 
+
+Answer both question in text below.
+
+The probability of rolling a 2 and a 3 on a 6-sided die is each 1/6 because there is only one number for each side. So the probability of rolling a 2 or a 3 is 1/3 (1/6+1/6)
+
+p is the probability, so p=.35
+
+
+## Q2: Practicing For Loops (10 pts)
+
+Examine the for loop below. Each for loop has the same structure:
+
+- The "i" (from "i in 1:5") is a variable
+- 1:5 is the values i will take on
+- The code contained within the curly brackets is the code that you will execute for each value of i. 
+
+```{r}
+for(i in 1:5){
+  print(i)
+}
+
+```
+
+In this case, we're having i take on 5 values (1,2,3,4,5) and for each value of i we're running the code print(i). 
+
+Look at this second for loop. The additional step is that it's creating a vector with all NA values my_vec. For each value of i, it's calculating 2*i, and then storing that calculation within the i'th entry of my_vec. 
+
+For example, the third value of i is 3. The for loop calculates 2*3, and then stores the output of this calculation (6) in the third entry of my_vec.
+
+```{r}
+my_vec <- rep(NA, 5)
+for(i in 1:5){
+  my_vec[i] <- 2*i
+}
+```
+
+Question: Edit the code block below. 
+
+- Replace "VARIABLE" with i
+- Replace "VALUES" with a vector containing the sequence 1 through 10
+- Replace "PROCESS" with the code to:
+  - Multiple each value of i by 10 
+  - Save the output of that calculation into the i'th element of empty_vec
+
+Note: before compiling this dataset (but after you've fixed this code) remove ", eval=FALSE" from the header of the code block. 
+
+```{r}
+empty_vec <- rep(NA, 10)
+for(i in 1:10){
+  empty_vec[i] <- i*10
+}
+
+```
+
+
+
+## Q3: Understanding Probability Distributions (10 pts)
+
+Using the pnorm() function, calculate the following two quantities:
+
+- For a normal distribution with mean 0 and variance 1, the probability that a value drawn from that distribution is less than or equal to -2.57
+- For a normal distribution with mean 2 and variance 4, the probability that a value drawn from that distribution is greater than 2.57
+
+```{r}
+
+pnorm(-2.57, mean=0, sd=1)
+
+1 - pnorm(2.57, mean=2, sd=4)
+
+
+```
+
+
+## Q4: Practicing Sampling (10 pts)
+
+We're going to create a sampling distribution.  Imagine we want to know the percent of Americans who identify as Hispanic or Latino in the state of Oregon. If we were to take a random sample from the population, how off would our sample estimates be, on average, from the true population mean? 
+
+I've created a dataframe called "census_oregon_population.rds". These data are based on the 2020 U.S. national census. It has an observation for every person from Oregon in the U.S. census on whether they identify as Hispanic or Latino or not. The "ethnicity" variable has value of 1 if the person identified as "Hispanic or Latino" and 0 otherwise. 
+
+In the code block below, take the following steps:
+
+1. Read in the Oregon population data using the readRDS() function
+2. Follow the code we practiced in Tuesday's lecture to take 5,000 random samples of size 1,000 from the dataset. Sample without replacement.
+3. Within each sample, take the mean (percent of individuals in the sample that identify as Latino/Hispanic) and save the mean within the vector "sample_means". 
+
+We've gotten you started below. You have to fill in any code where I've left capitalized text in the code. After you fix this code block, and before you compile your RMarkdown, remove ", eval=FALSE" from the top of the code block. 
+
+
+```{r}
+## Read in oregon census data
+oregon_data <- readRDS("census_oregon_population.rds")
+
+## set seed for replication
+set.seed(97405)
+
+
+sample_means <- rep(NA, 5000)
+
+for(i in 1:length(sample_means)){
+  
+  ## take sample of row indices 
+  ## from census data 
+  samp <- sample(1:nrow(oregon_data),
+                 size = 1000,
+                 replace = FALSE)
+  
+  ## calculate mean of ethnicity variable
+  ## for just sampled rows 
+  mean <- mean(oregon_data$ethnicity[samp])
+  
+  ## save mean within the i'th entry
+  ## of sample means vector
+  sample_means[i] <- mean
+  
+}
+
+## save sample mean information
+## in dataframe
+sample_means <- data.frame(means = sample_means)
+
+```
+
+
+## Q5: Understanding Sampling Distribution (10 pts)
+
+In this question we're going to examine the sampling distribution we created. In the code block below, estimate the following:
+
+1. Calculate the population mean from the census dataset. This value should be approx. .139. 
+2. Calculate the mean of the sampling distribution you just created. Note that the population mean and the mean of the sampling distribution are very close! This is a result of the **law of large numbers**. 
+3. Calculate the standard error of the sampling distribution you just created. See slides "Formula for the Standard Error" on Tuesday's lecture. 
+
+Hint for part 3: the original ethnicity variable which you took samples from is a **binary** variable. The standard deviation of a binary variable comes from the Bernoulli distribution: sqrt(p*(1-p)), where p is the proportion of values equalling 1. You should get a value of approx. .0109 for part 3, you need to write the code to produce this number.  
+
+Note: if you were unable to create the sampling distribution in question 4, I have created a dataframe object called "sampling_distribution_ethnicity.rds". Use this dataframe to answer Q5. The sample means are contained in the "means" variable. 
+
+Answer:
+
+```{r}
+## population mean
+
+pop_mean <- mean(oregon_data$ethnicity)
+## mean of sampling distribution
+
+sampling_means <- mean(sample_means$means)
+
+## standard error
+sd <- sd(sample_means$means)
+
+
+```
+
+
+## Q6: Understanding the Central Limit Theorem (10 pts)
+
+The Central Limit Theorem states that when the sample size is large enough, the Z-scored sample means of a sampling distribution will look like a standard normal distribution.
+
+We're going to understand this step by step. 
+
+1. For each individual sample mean in the sample_means dataframe, calculate its z-score by:
+  - Subtract from the sample mean the population mean you calculated in Q5 (approx. .139)
+  - Divide this calculation by the standard error you calculated in Q5 (approx. .0109)
+  - Save this information in a new column in the sample_means dataframe "means_zscore"
+2. Visualize the z-scored sample means with a density plot using ggplot. 
+3. Do you think this looks like a standard normal? Answer below in text.
+
+Note: if you can't do part 1 of Q6 we have already created these z-scored sample means in the "sampling_distribution_ethnicity.rds" file. The column is called "means_zscore". 
+
+```{r}
+
+means_zscore <- (sample_means$means - pop_mean) / sd
+
+library(ggplot2) 
+
+ggplot(data=sample_means, aes(x=means_zscore)) + 
+  geom_density(color="darkblue", fill="lightblue") + 
+  labs(title = "Density Plot of Z-Scored Sample Means", x = "Z-Scores", y = "Density")
+
+
+
+
+```
+
+
+
+## Q7: Checking the Central Limit Theorem (10 pts)
+
+We're going to verify that the central limit theorem is working here. 
+
+1. Using pnorm(), calculate for a standard normal distribution (mean 0, variance 1), the probability that a value drawn from that distribution is between -1.96 and 1.96. Hint: see Tuesday's slides on "Calculating Probabilities" using pnorm(). 
+2. Calculate the percent of your z-scored sample means that are between -1.96 and 1.96.
+
+Note: both estimates should be approximately 95% or .95. 
+
+```{r}
+## pt 1
+pnorm(1.96, mean=0, sd=1) - pnorm(-1.96, mean=0, sd=1)
+
+
+## pt 2
+
+
+test <- means_zscore >= -1.96 & means_zscore <= 1.96
+prop.table(table(test))
+
+```
+
+## Q8: Understanding Confidence Intervals (10 pts)
+
+Confidence intervals rely on the central limit theorem. The central limit theorem shows (and we saw in Q6 and Q7), that if we take repeated samples from a population, the distribution of the z-scored means of those samples will look like a standard normal distribution (if our sample sizes are large enough). 
+
+This means (and we showed in Q7) that those Z-scored means in repeated sampling will be between -1.96 and 1.96 95% of the time. I included this formula in lecture (Look at the compiled PDF to see what this formula looks like):
+
+$$
+\text{Probability} \left( -1.96 < \frac{\text{Estimate} - \text{Truth}}{\text{Std. Error}} < 1.96 \right) = .95
+$$
+
+We can re-arrange the terms of statement to get something more useful: 
+
+$$
+\text{Probability} \left(\text{Est.} -1.96*\text{Std. Error} < \text{Truth} < \text{Est.} + 1.96*\text{Std. Error} \right) = .95
+$$
+This statement is more useful because we can calculate our sample means ("Est") and estimates for the standard error **in a single sample.** If we do this and calculate the two ends of the interval (Est - 1.96 x Std. Error; Est + 1.96 x Std Error), we now have a procedure that **across samples** will create an interval containing the truth (the population mean) 95% of the time. 
+
+Take the following steps to understand this:
+
+1. For each sample in the sample_means dataframe, calculate the lower bound and upper bounds of its confidence interval.
+  - Lower bound: (Sample Mean - 1.96*Std Error)
+  - Upper bound: (Sample Mean + 1.96*Std Error)
+  - We calculated the standard error in Q5 (approx. .0109). 
+2. Calculate what percent of the sample means contain the true population mean. We calculated the true population mean in Q5 (approx. .139). 
+
+```{r}
+## Pt 1: 
+stand_error <- sqrt(pop_mean*(1-pop_mean) / 1000) 
+
+lower <- sample_means$means - (1.96*stand_error)
+upper <- sample_means$means + (1.96*stand_error)
+
+
+## Pt 2:
+
+mean(lower < pop_mean & upper > pop_mean)
+
+
+
+```
+
+Clarification note: the reason you can get an estimate for standard error of the sampling distribution in a **single sample** is that we can substitute the sample standard deviation for the population standard deviation in the numerator of our standard error formula. See the textbook, chapter 7 for more details. 
+
+## Extra Credit (10 pts)
+
+For the extra credit problem, we're going to pull together everything we've learned and use it to calculate a confidence interval for an estimate from actual data.  
+
+We're going to return to the British Election Study we worked with earlier in the term. As a reminder this was a survey of British voters in the lead up to the 2016 Brexit vote. The survey data are contained in the file "BES.csv".
+
+In the code block below, read in the BES dataset. Remove missing observations using na.omit.
+
+```{r}
+bes <- read.csv('BES.csv')
+
+cleaned_bes <- na.omit(bes)
+
+
+
+```
+
+We want to get an estimate for the age of the British voting population and we also want to include a measure of our uncertainty about this estimate based on the sample mean. Calculate the sample mean of the age variable and construct a 95% confidence interval for the sample mean. You should get an estimate for the confidence interval of (50.54, 50.96). Your job is to reproduce the code to estimate this confidence interval. Hint: consult the textbook, section 7.2.1. 
+
+```{r}
+
+n <- nrow(cleaned_bes)
+
+lower_lim <- mean(cleaned_bes$age) - 1.96 * 
+  sqrt(var(cleaned_bes$age) / n)
+
+upper_lim <- mean(cleaned_bes$age) + 1.96 * 
+  sqrt(var(cleaned_bes$age) / n)
+
+
+```
+
+This is a 95% confidence interval, which signifies that if were to conduct this survey many times, drawing multiple samples from the voting population, 95% of the time confidence intervals constructed around the sample estimates would contain the true population mean. We don't know whether this particular confidence interval contains the true population mean, but we have 95% confidence that it does.
+

@@ -1,0 +1,7 @@
+"0",""
+"0","ggplot(ff_data, aes(x = c.college_likely.15, fill = pcg.edu.15)) +"
+"0","  geom_bar(position = ""dodge"") +"
+"0","  labs(x = ""Child: Likelihood to Graduate College"", y = ""Count"","
+"0","       fill = ""PCG college"", title = ""Responses by PCG Education"") +"
+"0","  theme_minimal() + "
+"0","  coord_flip()"
